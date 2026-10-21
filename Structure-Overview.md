@@ -8,6 +8,9 @@
 - Fused ReLU Activation Function (as one of the most powerful tricks in systems engineering)
 - Custom memory allocator feature
 - Benchmarking to CSV
+- Tests
+
+<br><br>
 
 Here is the directory structure, followed by the complete, implementation of **Deterministic Static Memory Allocator** (CudaScratchpadAllocator).
 
