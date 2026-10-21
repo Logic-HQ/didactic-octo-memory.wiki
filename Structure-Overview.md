@@ -1,5 +1,3 @@
-# Structure Overview
-
 Here is the directory structure, followed by the complete, implementation of **Deterministic Static Memory Allocator** (CudaScratchpadAllocator).
 
 This allocator pre-allocates a single contiguous block of GPU memory during initialization. During inference, it chunks out memory offsets with zero runtime cudaMalloc calls, achieving completely deterministic execution latency.
@@ -50,6 +48,27 @@ files: Header Interface: [include/engine.hpp]() and Implementation: [src/engine.
 - Predictable, Fixed Layouts: Memory footprints are zeroed out instantly using allocator_.reset() at the start of each execution boundary. Regardless of how many frames pass through the engine, the footprint remains entirely flat.
 
 ## 5. Execution & Simulation test runner
+
+This file serves as the main entry point and benchmark test suite for your engine. It generates synthetic quantized weights and input tensors, registers a multi-layer network architecture, executes a warmup run, and runs a high-precision performance benchmark. This setup will gives you to tools to measure the latency gains.
+
+file: Implementation: [src/main.cpp]()
+
+
+## Value proposition:
+
+- Warm-up Strategy: Hardware drivers scale GPU cores up and down to save power. Running a hidden warm-up pass before starting the loop makes sure the graphics card is locked at peak performance state, removing artificial anomalies from the benchmark data.
+- Microsecond Precision Tracking: By running the loop 1,000 times using the hardware engine events we implemented earlier, the code yields highly accurate runtime benchmarks.
+
+
+## 6. CMake handling NVCC compilation 
+
+MakeLists.txt file to handle NVCC compilation flags and clean up the workspace configuration.
+
+It handles cross-platform detection of the NVIDIA CUDA Toolkit, configures the proper C++ standard, and instructs the compiler to generate heavily optimized machine code tailored for NVIDIA GPUs.
+
+File: Implementation: [CMakeLists.txt]()
+
+How to Compile and Run Your Project, please read here: [How to run](https://github.com/Logic-HQ/didactic-octo-memory/blob/main/docs/How%20to%20run.md)
 
 
 
