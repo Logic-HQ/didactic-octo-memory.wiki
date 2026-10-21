@@ -34,3 +34,5 @@ This project eliminates runtime overhead entirely by treating the inference engi
 * **Deterministic Latency:** Drastic reduction in tail latency (p99) by removing runtime garbage collection, dynamic memory allocation, and OS thread migration.
 * **Minimal Memory Footprint:** Up to a 4x reduction in total memory usage, making it ideal for microcontrollers, mobile processors, and embedded accelerators.
 * **Maximum Hardware Saturation:** Forces the underlying hardware (such as CPU SIMD units or GPU Tensor Cores) to operate at peak theoretical FLOPs for tiny tensor shapes.
+
+read next: [The project structure overview and functional description](https://github.com/Logic-HQ/didactic-octo-memory/wiki/Structure-Overview)
