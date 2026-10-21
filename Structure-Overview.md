@@ -6,7 +6,8 @@
 - A Main test runner and a CMake build pipeline to tie it all together.
   extra
 - Fused ReLU Activation Function (as one of the most powerful tricks in systems engineering)
-
+- Custom memory allocator feature
+- Benchmarking to CSV
 
 Here is the directory structure, followed by the complete, implementation of **Deterministic Static Memory Allocator** (CudaScratchpadAllocator).
 
@@ -116,6 +117,82 @@ engine.add_linear_layer(BATCH_SIZE, OUTPUT_DIM, HIDDEN_DIM, 0.002f, false, d_w2,
 ```
 
 Standard framework pipelines (like basic unoptimized PyTorch scripts) launch a GEMM Kernel, wait, and then launch a separate vector Elementwise ReLU Kernel. This solution memory-bandwidth bound operations and shows how to reduce expensive memory-roundtrips by fusing logic directly onto active processing hardware. 
+
+## 8. Custom memory allocator feature
+
+Here is the implementation of an advanced custom memory allocator feature: Ping-Pong Arena Allocation (Double-Buffering).
+
+In a multi-layer neural network execution loop, the output of Layer N becomes the input to Layer N+1. A naive runtime engine creates a new allocation for every single layer's output tensor, resulting in memory fragmentation and constant pointers tracking.
+
+A Ping-Pong Allocator solves this elegantly at zero overhead. It creates exactly two static memory buffers (Buffer A and Buffer B). Layer 1 reads from the raw input and writes to Buffer A. Layer 2 reads from Buffer A and writes to Buffer B. Layer 3 reads from Buffer B and writes back to Buffer A. This completely eliminates dynamic indexing, guarantees zero memory leaks, and caps the maximum engine scratchpad size to exactly the largest two adjacent layers in the network.
+
+
+file: Header Interface Update: [include/allocator.hpp]()
+
+We will extendyour original CudaScratchpadAllocator to support ping-pong buffer management without changing its underlying static monolithic allocation philosophy.
+
+file: Implementation: [src/allocator.cu]()
+
+file: Updating the Pipeline Orchestration: [src/engine.cpp]()
+
+Here it becomes as "Engine::forward". The complex pointer slicing logic from before is completely replaced by this deterministic ping-pong toggle sequence.
+
+- Cache Locality Awareness: Reusing the exact same two blocks of device pointers ensures the GPU L2 caches can aggressively intercept and accelerate global memory transfers between layers.
+- Predictable Architecture: The system uses a strict bounding layout limit, eliminating the need to track varying internal layer allocation offsets entirely.
+
+
+## 9. Benchmarking to CSV
+
+Benchmarking scripts to export your results to a CSV file.
+
+To keep your code completely framework-free and zero-overhead, this implementation uses native C++ file streams (std::ofstream) to write the data. The logging happens outside the hot path (after the loops finish), ensuring that writing to the hard drive does not artificially slow down or ruin your ultra-low latency GPU benchmarks.
+
+
+file: Updated Interface: [include/engine.hpp]()
+
+We will add a helper struct and a tracking method to the Engine class so it can return its exact execution dimensions. This lets the benchmarking script record the model configuration alongside the latency results.
+
+file: Updated Benchmarking Suite: [src/main.cpp]()
+
+We update src/main.cpp to run the 1,000-iteration test loop, store the raw latency of every single run into a pre-allocated host vector, and then gracefully flush the data into a structured CSV file.
+
+What Output Look Like (inference_benchmarks.csv)
+
+```csv
+iteration,latency_ms,latency_us,total_layers,scratchpad_capacity_bytes
+0,0.0124,12.4,2,4096
+1,0.0121,12.1,2,4096
+2,0.0122,12.2,2,4096
+...
+999,0.0121,12.1,2,4096
+
+```
+
+- No IO Bloat in Hot Path: Notice that the script never runs csv_file << ... inside the loops. Doing I/O operations inside timed loops introduces unpredictable operating system context switches. Pre-allocating data to the host memory array (run_latencies_ms) guarantees your measurement loop remains strictly clean.
+- Ready for Visualization: Visitors checking out our GitHub can download this CSV directly and drop it into a Jupyter Notebook, Pandas, or Excel to draw scatter plots showing the p99 latency consistency of your custom inference engine.
+
+## 10. Tests
+
+Adding an automated test suite, for systems projects built on raw hardware control, tests verify mathematical correctness (making sure optimizations didn't break the actual output) and catch edge cases (like buffer sizes or invalid shape inputs) before runtime execution crashes.
+
+To keep our project clean, modular, and easy to reproduce, we can use Catch2 (v2) or Google Test. Catch2 is excellent for our GitHub because it can be integrated as a single header file without making users download heavy system dependencies.
+
+
+files: dedicated [tests/](), 
+
+file: Implementation: [tests/test_engine.cpp]() 
+
+This test suite covers two critical validation vectors: verifying that the custom allocator handles errors predictably, and verifying that the fused ReLU kernel logic functions perfectly.
+
+
+file: Integrated Build Configuration: [CMakeLists.txt]()
+
+This is build configuration to declare a standalone run_tests binary alongside the main benchmark engine target.
+
+- Mathematical Validation: Optimizing CUDA kernels with shared memory blocking frequently introduces off-by-one errors or indexing bugs. It can be extended with other mathematical validation test suites proves our custom kernels compute accurately.
+- Defensive Engineering: Testing out-of-memory errors on the scratchpad shows us how to safely manage bare-metal hardware resources without creating silent pointers or data corruption bugs.
+
+
 
 
 
