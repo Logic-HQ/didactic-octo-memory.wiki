@@ -12,7 +12,7 @@
 
 <br><br>
 
-Here is the directory structure, followed by the complete, implementation of **Deterministic Static Memory Allocator** (CudaScratchpadAllocator).
+Here is the project structure overview and functional description, followed by the complete, implementation of **Deterministic Static Memory Allocator** (CudaScratchpadAllocator).
 
 This allocator pre-allocates a single contiguous block of GPU memory during initialization. During inference, it chunks out memory offsets with zero runtime cudaMalloc calls, achieving completely deterministic execution latency.
 
