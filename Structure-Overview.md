@@ -1,3 +1,13 @@
+## Page content *
+
+- A Static Memory Arena to keep latency flat.
+- A Non-blocking Stream Scheduler for low overhead.
+- A Shared-memory Tiled INT8 GEMM Kernel for fast hardware math.
+- A Main test runner and a CMake build pipeline to tie it all together.
+  extra
+- Fused ReLU Activation Function (as one of the most powerful tricks in systems engineering)
+
+
 Here is the directory structure, followed by the complete, implementation of **Deterministic Static Memory Allocator** (CudaScratchpadAllocator).
 
 This allocator pre-allocates a single contiguous block of GPU memory during initialization. During inference, it chunks out memory offsets with zero runtime cudaMalloc calls, achieving completely deterministic execution latency.
@@ -69,6 +79,43 @@ It handles cross-platform detection of the NVIDIA CUDA Toolkit, configures the p
 File: Implementation: [CMakeLists.txt]()
 
 How to Compile and Run Your Project, please read here: [How to run](https://github.com/Logic-HQ/didactic-octo-memory/blob/main/docs/How%20to%20run.md)
+
+
+
+## 7. Fused ReLU Activation Function (as one of the most powerful tricks in systems engineering)
+
+Here is how you can implement a Fused ReLU Activation Function directly into custom INT8 GEMM kernel.
+Instead of writing matrix outputs back to high-latency Global Memory (VRAM) only to immediately reload them into registers for a separate ReLU step, we compute and apply the activation in-register while the tensor data is already loaded in the Streaming Multiprocessor (SM). This effectively makes the activation phase free from a latency perspective.
+
+file: Updated Header Interface: [include/kernels.cuh]()
+
+It required to update the kernel launcher to include a boolean flag fuse_relu so your runtime engine can dynamically toggle the activation step depending on the layer's position in the network.
+
+file: Updated Kernel Implementation: [src/kernels.cu]()
+
+We modify the end of the tiled matrix multiplication kernel to conditionally clamp negative values to zero using the high-performance hardware-mapped fmaxf() function right before the values are written out to global memory.
+
+file: Update to the Framework Layer Layout: [include/engine.hpp]()
+
+We will now add a fuse_relu flag to our layer parameters so our setup functions can capture this structural constraint.
+
+file: Update inside [src/engine.cpp]()
+
+Adjusting the Model Design with Fused ReLU in [src/main.cpp]()
+
+Replace actual ngine.add_linear and uncommentiong code below we can explicitly configure our hidden layers to use Fused ReLU while keeping the final output layer linear.
+
+```cpp
+// Update the engine registration setup lines in src/main.cpp:
+
+// Layer 1 targets hidden outputs -> We fuse ReLU activation here!
+engine.add_linear_layer(BATCH_SIZE, HIDDEN_DIM, INPUT_DIM, 0.001f, true, d_w1, d_b1);
+
+// Layer 2 is our network head/classifier classification score output -> Keep ReLU false
+engine.add_linear_layer(BATCH_SIZE, OUTPUT_DIM, HIDDEN_DIM, 0.002f, false, d_w2, d_b2);
+```
+
+Standard framework pipelines (like basic unoptimized PyTorch scripts) launch a GEMM Kernel, wait, and then launch a separate vector Elementwise ReLU Kernel. This solution memory-bandwidth bound operations and shows how to reduce expensive memory-roundtrips by fusing logic directly onto active processing hardware. 
 
 
 
