@@ -26,7 +26,7 @@ This project eliminates runtime overhead entirely by treating the inference engi
 * **Quantized Execution Pipeline:** Native INT8 quantization support, transforming weights and activations from FP32 to highly optimized integer representations tailored for vector instructions.
 
 
-![alt](https://github.com/Logic-HQ/didactic-octo-memory/blob/main/docs/imgs/gpu.jpg)
+
 
 
 ### Key Performance Benefits
