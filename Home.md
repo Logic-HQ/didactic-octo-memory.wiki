@@ -1,3 +1,18 @@
+<div style="display: flex; align-items: center; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; gap: 8px;">
+  
+  <!-- Info Text Row -->
+  <div style="display: flex; align-items: center; gap: 4px; font-size: 14px; line-height: 1;">
+    <!-- Username Link -->
+    <a href="https://logic-hq.github.io/en/profile-sergio" style="text-decoration: none; color: #f2f4f5; font-weight: 500;">
+      u/Sergio
+    </a>
+    <!-- Divider -->
+    <span style="color: #82959b;">•</span>
+    <!-- Date -->
+    <span style="color: #82959b; font-weight: 400;">June 20 2026</span>
+  </div>
+</div>
+
 Welcome to the didactic-octo-memory wiki!
 
 
